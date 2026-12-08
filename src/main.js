@@ -1,6 +1,6 @@
 import { DEFAULT_DATA } from './default-data.js';
 import { importInput } from './exchange.js';
-import { calculateZero } from './zero.js';
+import { calculateVolumes } from './volumes.js';
 import { LEVEL } from './level.js';
 import { exportInput, parseInput } from './exchange.js';
 import { calculate } from './calc.js';
@@ -433,7 +433,7 @@ function runCalculation() {
   if(parameters.rows!==state.rows||parameters.cols!==state.cols) { buildGrid(true); throw Error('Сетка изменена. Заполните вершины.'); }
   const matrix = completeGrid();
   state = { ...state, ...parameters, black_marks: matrix };
-  const result = calculateZero(calculate(state));
+  const result = calculateVolumes(state);
   state.result = result;
   renderResults(els.resultsBody, result);
   els.results.hidden = false;
@@ -457,7 +457,7 @@ function calculateAndShow() {
 function saveResults() {
   if (!state.result) return;
   downloadFile(LEVEL===10?'volumes.txt':'results.txt', buildResultsText(state.result), 'text/plain;charset=utf-8');
-  showToast('Результаты сохранены.');
+  showToast('volumes.txt сохранён.');
 }
 
 // П. 6.2: загрузка results.txt, пересчёт и сравнение с сохранёнными значениями.

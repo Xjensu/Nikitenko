@@ -7,6 +7,10 @@ import {calculateZero,area} from './src/zero.js';
 const one=h=>({rows:2,cols:2,X:1,Y:1,side:40,red:[[h[0],h[3]],[h[1],h[2]]],black:[[0,0],[0,0]]});
 test('interpolation, unique edges, partition',()=>{const z=calculateZero(one([-.86,.11,.11,-.86]));near(z.zero_points[0].x,40*.86/.97);assert.equal(z.zero_segments.length,1);assert.equal(z.edge_count,4);near(z.cells[0].polygons.reduce((s,p)=>s+area(p),0),1600);});
 test('saddle, corner, zero edge',()=>{for(const hs of [[1,-1,1,-1],[0,1,-1,1],[0,0,1,-1],[0,1,0,-1],[0,0,0,0]]){const r=calculateZero(one(hs));near(r.cells[0].polygons.reduce((s,p)=>s+area(p),0),1600);for(const p of r.cells[0].polygons)assert.ok(!p.some(v=>v.h>0)||!p.some(v=>v.h<0));}});
+import {volumes,calculateVolumes} from './src/volumes.js';
+test('full prism and transition manual tests',()=>{let v=volumes(calculateZero({...one([.1,.2,.3,.4]),side:10}));near(v.V_fill,25);v=volumes(calculateZero({...one([-1,1,1,-1]),side:10}));near(v.V_fill,25);near(v.V_cut,25);v=volumes(calculateZero({...one([-1,1,1,1]),side:10}));near(v.V_cut,12.5/3);near(v.V_fill,87.5*3/5);});
+test('balance correction and area conservation',()=>{const v=calculateVolumes(data);assert.ok(v.balanced);assert.ok(v.iterations.length<=101);for(const s of v.square_volumes)near(s.figures.reduce((a,f)=>a+f.S,0),100);});
+test('nonzero correction reaches tolerance and roundtrips',()=>{const d={rows:2,cols:2,side:10,slope:0,soil:'суглинок',direction:'right',black_marks:[[0,0],[0,4]]};const r=calculateVolumes(d);assert.ok(r.iterations[0].balance_percent>5);assert.ok(r.balanced);near(r.correction,-.15);const f=parseResultsText(buildResultsText(r));assert.ok(matchesSaved(calculateVolumes(f),f.saved));});
 
 import { DEFAULT_DATA } from "./src/default-data.js";
 test("variant 3 defaults",()=>{const d=importInput(DEFAULT_DATA);const r=calculate(d);assert.equal(r.X,3);assert.equal(r.Y,4);assert.equal(r.n,12);assert.deepEqual(r.counts,{1:4,2:10,4:6});near(r.hAvg,82.95);near(r.slope,.004);assert.equal(r.direction,"right");assert.equal(d.soil,"глина");assert.deepEqual(exportInput(d).black_marks,DEFAULT_DATA.black_marks);});
