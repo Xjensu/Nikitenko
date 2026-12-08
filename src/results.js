@@ -73,7 +73,7 @@ export function renderResults(container, result) {
   const formula = el(
     'p',
     'formula',
-    `Hср = (ΣH1 + 2·ΣH2 + 4·ΣH4) / (4·n) = (${fmt(sums[1])} + 2·${fmt(sums[2])} + 4·${fmt(sums[4])}) / ${4 * n} = ${fmt(hAvg)} м`,
+    `Hср = (ΣH1 + 2·ΣH2 + 4·ΣH4) / (4·n) = (${fmt(sums[1])} + 2·${fmt(sums[2])} + 4·${fmt(sums[4])}) / ${4 * n} = ${fmt(result.initial_hAvg??hAvg)} м`,
   );
   const formulaRed = el(
     'p',
@@ -98,6 +98,13 @@ export function renderResults(container, result) {
   });
 
   container.append(summary, groups, formula, formulaRed, tables, checks);
+  if(result.square_volumes){
+    const title=el('h3','','Объёмы земляных работ');container.append(title);
+    const ss=el('div','stats');ss.append(stat('Выемка',`${fmt(result.V_cut)} м³`),stat('Насыпь',`${fmt(result.V_fill)} м³`),stat('Небаланс',`${fmt(result.balance_percent)} %`),stat('Поправка ΔH',`${fmt(result.correction,4)} м`),stat('Баланс',result.balanced?'Достигнут (≤ 5 %)':'Не достигнут'));container.append(ss);
+    function table(headers,rows){const t=el('table','matrix-table volume-table');const th=el('tr');headers.forEach(h=>th.append(el('th','',h)));t.append(th);for(const row of rows){const tr=el('tr');row.forEach(v=>tr.append(el('td','',String(v))));t.append(tr);}const w=el('div','table-scroll');w.append(t);return w;}
+    container.append(table(['№','Тип','Выемка, м³','Насыпь, м³'],result.square_volumes.map(v=>[v.number,v.type,fmt(v.cut),fmt(v.fill)])));
+    container.append(el('h3','','Проверка баланса'),table(['Шаг','Hср, м','Выемка, м³','Насыпь, м³','Небаланс, %','ΔH, м'],result.iterations.map(v=>[v.step,fmt(v.H_sr,4),fmt(v.V_cut),fmt(v.V_fill),fmt(v.balance_percent),fmt(v.delta,4)])));
+  }
   if(result.working_marks){
     const working=matrixTable('Рабочие отметки hраб, м',rows,cols,(x,y)=>{const h=result.working_marks[y][x];return (h>0?'+':'')+fmt(h);},result);
     container.append(working,el('p','formula','Зелёная линия — граница выемки и насыпи. Положительные отметки — насыпь, отрицательные — выемка.'));
@@ -130,6 +137,7 @@ export function buildResultsText(result) {
     'red_marks:',
     ...matrixLines(result.red, 12),
     ...(result.working_marks?['working_marks:',...matrixLines(result.working_marks,12),'zero_points_json: '+JSON.stringify(result.zero_points),'zero_segments_json: '+JSON.stringify(result.zero_segments)]:[]),
+    ...(result.square_volumes?['V_cut: '+result.V_cut,'V_fill: '+result.V_fill,'balance_percent: '+result.balance_percent,'correction: '+result.correction,'square_volumes_json: '+JSON.stringify(result.square_volumes),'iterations_json: '+JSON.stringify(result.iterations)]:[]),
     '',
   ].join('\n');
 }
