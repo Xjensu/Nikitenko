@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#ffffff" />
+  <title>Ввод отметок</title>
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <main class="app">
+    <section class="parameters" aria-label="Параметры">
+      <label class="field"><span>Квадратов по X</span><input id="xCount" type="number" min="1" max="20" value="4"></label>
+      <label class="field"><span>Квадратов по Y</span><input id="yCount" type="number" min="1" max="20" value="3"></label>
+      <label class="field"><span>Сторона квадрата</span><div class="unit-input"><input id="side" inputmode="decimal" value="20"><i>м</i></div></label>
+      <label class="field"><span>Уклон</span><div class="unit-input"><input id="slope" inputmode="decimal" value="3"><i>‰</i></div></label>
+      <label class="field"><span>Вид грунта</span><select id="soil"><option value="суглинок">Суглинок</option><option value="песок">Песок</option><option value="глина">Глина</option><option value="супесь">Супесь</option></select></label>
+      <button class="icon-button generate" id="buildGridBtn" title="Построить сетку" aria-label="Построить сетку">↻</button>
+    </section>
+
+    <section class="grid-section">
+      <div class="grid-toolbar">
+        <button class="icon-button" id="clearMarksBtn" title="Очистить отметки" aria-label="Очистить отметки">⌫</button>
+        <button class="icon-button" id="loadBtn" title="Загрузить файл" aria-label="Загрузить файл">↑</button>
+        <button class="icon-button save" id="saveBtn" title="Сохранить данные" aria-label="Сохранить данные">↓</button>
+        <input id="fileInput" type="file" accept=".json,.csv,.txt" hidden />
+      </div>
+      <div class="grid-scroll"><div id="matrixGrid" class="matrix-grid" aria-label="Сетка вершин"></div></div>
+    </section>
+  </main>
+  <div class="toast" id="toast" role="status"></div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

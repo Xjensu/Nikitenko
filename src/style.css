@@ -1,0 +1,185 @@
+:root {
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: #202124;
+  background: #fff;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  --cell-size: 96px;
+  --edge-padding: 50px;
+  --grid-line: #cfd3d8;
+  --accent: #914354;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; min-width: 320px; background: #fff; }
+button, input, select { font: inherit; }
+.app { width: min(100%, 1500px); margin: 0 auto; padding: 24px 28px 48px; }
+
+.parameters {
+  display: flex;
+  align-items: end;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 22px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid #eceef0;
+}
+.field { display: grid; gap: 6px; min-width: 130px; }
+.field > span { font-size: 12px; font-weight: 550; color: #555b63; }
+.field input, .field select {
+  height: 38px;
+  width: 100%;
+  border: 1px solid #d9dce1;
+  border-radius: 7px;
+  padding: 0 10px;
+  background: #fff;
+  color: #202124;
+  font: inherit;
+  font-size: 14px;
+  outline: none;
+}
+.field input:focus, .field select:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px #91435418;
+}
+.unit-input { position: relative; }
+.unit-input input { padding-right: 30px; }
+.unit-input i {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 12px;
+  color: #777;
+  font-style: normal;
+  pointer-events: none;
+}
+
+.icon-button {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #dfe2e6;
+  border-radius: 7px;
+  background: #fff;
+  color: #42464d;
+  font-size: 19px;
+  cursor: pointer;
+  transition: background .15s, border-color .15s;
+}
+.icon-button:hover { background: #f7f7f8; border-color: #c9cdd2; }
+.icon-button.generate, .icon-button.save { background: var(--accent); border-color: var(--accent); color: #fff; }
+.icon-button.generate:hover, .icon-button.save:hover { background: #753344; }
+
+.grid-section { width: 100%; }
+.grid-toolbar { display: flex; justify-content: flex-end; gap: 7px; margin-bottom: 4px; }
+.grid-scroll { width: 100%; overflow: auto; padding: 0 2px 18px; }
+.matrix-grid {
+  --grid-width: 384px;
+  --grid-height: 288px;
+  display: flow-root;
+  position: relative;
+  width: max-content;
+  min-width: 100%;
+  min-height: calc(var(--grid-height) + 2 * var(--edge-padding));
+}
+.grid-canvas {
+  position: relative;
+  flex: none;
+  background-color: #fff;
+  background-image:
+    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+  background-size: var(--cell-size) var(--cell-size);
+  border-right: 1px solid var(--grid-line);
+  border-bottom: 1px solid var(--grid-line);
+}
+.grid-vertex {
+  position: absolute;
+  z-index: 1;
+  width: 0;
+  height: 0;
+}
+.vertex-trigger {
+  position: absolute;
+  z-index: 3;
+  left: 0;
+  top: 0;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  transform: translate(-50%, -50%);
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: #555d68;
+  box-shadow: 0 0 0 1px #555d68;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.vertex-trigger:hover, .vertex-trigger:focus-visible {
+  background: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent);
+  outline: none;
+}
+.vertex-value {
+  position: absolute;
+  left: 11px;
+  top: -24px;
+  min-width: 24px;
+  color: #34383e;
+  font-size: 13px;
+  line-height: 18px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.vertex-input {
+  position: absolute;
+  z-index: 5;
+  left: 0;
+  top: 0;
+  width: 92px;
+  height: 36px;
+  padding: 0 7px;
+  transform: translate(-50%, -50%);
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  background: #fff;
+  color: #202124;
+  box-shadow: 0 3px 12px #00000018;
+  font-size: 14px;
+  text-align: center;
+  outline: none;
+}
+.vertex-input:focus { box-shadow: 0 0 0 3px #91435422, 0 3px 12px #00000018; }
+.vertex-input[hidden] { display: none; }
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 22px;
+  z-index: 10;
+  max-width: calc(100vw - 28px);
+  padding: 9px 13px;
+  transform: translate(-50%, 12px);
+  border-radius: 7px;
+  background: #30343a;
+  color: #fff;
+  font-size: 13px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .18s, transform .18s;
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+.toast.error { background: #a33c4c; }
+
+@media (max-width: 700px) {
+  :root { --cell-size: 76px; --edge-padding: 46px; }
+  .app { padding: 16px 12px 32px; }
+  .parameters { gap: 10px; margin-bottom: 12px; }
+  .field { flex: 1 1 125px; min-width: 0; }
+  .grid-scroll { padding-bottom: 22px; }
+  .vertex-trigger { width: 21px; height: 21px; }
+  .vertex-input { width: 86px; height: 35px; }
+  .vertex-value { font-size: 12px; }
+}
