@@ -226,3 +226,5 @@ button, input, select { font: inherit; }
 .checks .ok b { color: #2f7d4f; }
 .checks .fail b, .checks .fail span { color: #a33c4c; }
 .checks .na { color: #777; }
+
+.grid-toolbar{align-items:center;flex-wrap:wrap}.text-button{height:38px;border:1px solid #ddd;background:#fff;border-radius:7px;padding:0 12px;cursor:pointer}.zero-overlay{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}.vertex-working{position:absolute;left:11px;top:25px;font-size:12px;white-space:nowrap;pointer-events:none}.vertex-value{pointer-events:auto;cursor:pointer}.grid-canvas{box-sizing:content-box;border:0;outline:1px solid var(--grid-line)}.table-scroll{max-width:100%;overflow:auto}.volume-table td,.volume-table th{padding:7px 12px;text-align:right;white-space:nowrap}.volume-table th:first-child,.volume-table td:first-child{text-align:left}

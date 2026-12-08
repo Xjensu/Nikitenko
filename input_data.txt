@@ -1,0 +1,15 @@
+# Вариант 3; X=3, Y=4; X-first
+variant: 3
+layout: x-major
+rows: 4
+cols: 5
+side: 20
+slope: 0.004
+slope_unit: fraction
+soil: глина
+direction: auto
+black_marks:
+83.00 83.20 83.40 83.60 83.80
+82.70 82.90 83.10 83.30 83.50
+82.40 82.60 82.80 83.00 83.20
+82.10 82.30 82.50 82.70 82.90

@@ -1,3 +1,5 @@
+import { transpose } from './exchange.js';
+import { LEVEL } from './level.js';
 import { DIRECTIONS } from './calc.js';
 
 export const fmt = (value, digits = 2) => value.toFixed(digits).replace('.', ',');
@@ -96,6 +98,13 @@ export function renderResults(container, result) {
   });
 
   container.append(summary, groups, formula, formulaRed, tables, checks);
+  if(result.working_marks){
+    const working=matrixTable('Рабочие отметки hраб, м',rows,cols,(x,y)=>{const h=result.working_marks[y][x];return (h>0?'+':'')+fmt(h);},result);
+    container.append(working,el('p','formula','Зелёная линия — граница выемки и насыпи. Положительные отметки — насыпь, отрицательные — выемка.'));
+    container.append(el('p','formula',`Обработано сторон: ${result.edge_count}; точек нулевых работ: ${result.zero_points.length}; отрезков: ${result.zero_segments.length}`));
+    const t=el('table','matrix-table volume-table'); const header=el('tr');['X, м','Y, м','Сторона / расстояние, м'].forEach(x=>header.append(el('th','',x)));t.append(header);
+    for(const p of result.zero_points){const tr=el('tr');[fmt(p.x),fmt(p.y),p.edges.map(e=>`${e.edge}: ${fmt(e.distance)}`).join('; ')].forEach(x=>tr.append(el('td','',x)));t.append(tr);}const wrap=el('div','table-scroll');wrap.append(t);container.append(wrap);
+  }
 }
 
 // ---------- results.txt ----------
@@ -104,8 +113,8 @@ const matrixLines = (matrix, digits) => matrix.map((row) => row.map((v) => v.toF
 
 export function buildResultsText(result) {
   return [
-    '# Результаты расчёта (лабораторная №8)',
-    '# Матрицы: строка — вершина по X (r = 0…X), столбец — вершина по Y (c = 0…Y)',
+    `# Результаты расчёта (лабораторная №${LEVEL})`,
+    '# Матрицы: X-first (строки X, столбцы Y)', 'layout: x-major',
     `rows: ${result.rows}`,
     `cols: ${result.cols}`,
     `side: ${result.side}`,
@@ -113,13 +122,14 @@ export function buildResultsText(result) {
     `i: ${result.slope}`,
     `direction: ${result.direction}`,
     `n: ${result.n}`,
-    `H_sr: ${result.hAvg.toFixed(6)}`,
+    `H_sr: ${result.hAvg.toFixed(12)}`,
     `axis: ${result.axis}`,
     `axis_coord: ${result.axisCoord}`,
     'black_marks:',
-    ...matrixLines(result.black, 6),
+    ...matrixLines(result.black, 12),
     'red_marks:',
-    ...matrixLines(result.red, 6),
+    ...matrixLines(result.red, 12),
+    ...(result.working_marks?['working_marks:',...matrixLines(result.working_marks,12),'zero_points_json: '+JSON.stringify(result.zero_points),'zero_segments_json: '+JSON.stringify(result.zero_segments)]:[]),
     '',
   ].join('\n');
 }
@@ -149,18 +159,19 @@ export function parseResultsText(text) {
     }
   }
 
+  const canonical = scalars.layout === "row-major";
   const data = {
-    rows: Number(scalars.rows),
-    cols: Number(scalars.cols),
+    rows: Number(canonical?scalars.cols:scalars.rows),
+    cols: Number(canonical?scalars.rows:scalars.cols),
     side: Number(scalars.side),
     slope: Number(scalars.i),
     soil: scalars.soil,
     direction: scalars.direction,
-    black_marks: matrices.black_marks,
+    black_marks: canonical?transpose(matrices.black_marks):matrices.black_marks,
     saved: {
       hAvg: Number(scalars.H_sr),
       axisCoord: Number(scalars.axis_coord),
-      red: matrices.red_marks,
+      red: canonical?transpose(matrices.red_marks):matrices.red_marks,
     },
   };
   if (![data.rows, data.cols, data.side, data.slope, data.saved.hAvg, data.saved.axisCoord].every(Number.isFinite)) {
