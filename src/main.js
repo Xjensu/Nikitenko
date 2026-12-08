@@ -1,3 +1,8 @@
+import { calculate } from './calc.js';
+import {
+  renderResults, buildResultsText, isResultsText, parseResultsText, matchesSaved, fmt,
+} from './results.js';
+
 const $ = (id) => document.getElementById(id);
 
 const els = {
@@ -6,6 +11,9 @@ const els = {
   side: $('side'),
   slope: $('slope'),
   soil: $('soil'),
+  direction: $('direction'),
+  results: $('results'),
+  resultsBody: $('resultsBody'),
   grid: $('matrixGrid'),
   toast: $('toast'),
   file: $('fileInput'),
@@ -20,7 +28,9 @@ let state = {
   side: 20,
   slope: 0.003,
   soil: 'суглинок',
+  direction: 'auto',
   black_marks: emptyMatrix(5, 4),
+  result: null,
 };
 
 let toastTimer;
@@ -64,6 +74,7 @@ function readParameters() {
     side,
     slope: slopePermille / 1000,
     soil: els.soil.value,
+    direction: els.direction.value,
   };
 }
 
@@ -131,6 +142,12 @@ function renderGrid() {
       input.setAttribute('aria-label', `Отметка X${r + 1}, Y${c + 1}`);
 
       vertex.append(trigger, value, input);
+      if (state.result) {
+        const red = document.createElement('span');
+        red.className = 'vertex-red';
+        red.textContent = fmt(state.result.red[r][c]);
+        vertex.append(red);
+      }
       canvas.append(vertex);
     }
   }
@@ -150,7 +167,8 @@ function buildGrid(preserve = true) {
       }
     }
 
-    state = { ...parameters, black_marks: matrix };
+    state = { ...parameters, black_marks: matrix, result: null };
+    hideResults();
     renderGrid();
     return true;
   } catch (error) {
@@ -219,6 +237,7 @@ function closeVertexInput(input, discard = false) {
   }
 
   const normalized = raw === '' ? '' : num(raw);
+  if (state.black_marks[r][c] !== normalized) invalidateResults();
   state.black_marks[r][c] = normalized;
   input.value = raw === '' ? '' : String(normalized);
   input.dataset.previous = input.value;
@@ -242,7 +261,7 @@ function save() {
     const parameters = readParameters();
     const matrix = completeGrid();
     const data = { ...parameters, black_marks: matrix };
-    state = data;
+    state = { ...data, result: state.result };
     downloadFile('input_data.json', JSON.stringify(data, null, 2), 'application/json;charset=utf-8');
     showToast('Файл сохранён.');
   } catch (error) {
@@ -278,11 +297,16 @@ function applyData(data) {
     return parsed;
   }));
 
-  state = { rows: data.rows, cols: data.cols, side, slope, soil: data.soil, black_marks: matrix };
+  const direction = ['right', 'left', 'down', 'up'].includes(data.direction) ? data.direction : 'auto';
+  state = {
+    rows: data.rows, cols: data.cols, side, slope, soil: data.soil, direction, black_marks: matrix, result: null,
+  };
+  els.direction.value = direction;
+  hideResults();
   els.x.value = String(data.rows - 1);
   els.y.value = String(data.cols - 1);
   els.side.value = String(side).replace('.', ',');
-  els.slope.value = String(slope * 1000).replace('.', ',');
+  els.slope.value = String(Number((slope * 1000).toFixed(6))).replace('.', ',');
   els.soil.value = data.soil;
   renderGrid();
 }
@@ -301,6 +325,7 @@ function parseMatrix(text) {
     side: num(els.side.value),
     slope: num(els.slope.value) / 1000,
     soil: els.soil.value,
+    direction: els.direction.value,
     black_marks: matrix,
   };
 }
@@ -324,6 +349,7 @@ els.grid.addEventListener('input', (event) => {
   const r = Number(input.dataset.r);
   const c = Number(input.dataset.c);
   state.black_marks[r][c] = input.value;
+  invalidateResults();
   input.parentElement.querySelector('.vertex-value').textContent = input.value;
 });
 
@@ -372,11 +398,15 @@ els.file.addEventListener('change', async (event) => {
 
   try {
     const contents = await file.text();
-    const data = file.name.toLowerCase().endsWith('.json')
-      ? JSON.parse(contents)
-      : parseMatrix(contents);
-    applyData(data);
-    showToast('Файл загружен.');
+    if (isResultsText(contents)) {
+      loadResults(parseResultsText(contents));
+    } else {
+      const data = file.name.toLowerCase().endsWith('.json')
+        ? JSON.parse(contents)
+        : parseMatrix(contents);
+      applyData(data);
+      showToast('Файл загружен.');
+    }
   } catch (error) {
     showToast(error.message || 'Не удалось прочитать файл.', true);
   }
@@ -385,23 +415,83 @@ els.file.addEventListener('change', async (event) => {
 
 $('clearMarksBtn').addEventListener('click', () => {
   state.black_marks = emptyMatrix(state.rows, state.cols);
+  state.result = null;
+  hideResults();
   renderGrid();
   showToast('Отметки очищены.');
 });
 
-[els.x, els.y, els.side, els.slope, els.soil].forEach((element) => {
+[els.x, els.y, els.side, els.slope, els.soil, els.direction].forEach((element) => {
   element.addEventListener('change', () => {
     try {
+      invalidateResults();
       const parameters = readParameters();
       if (parameters.rows !== state.rows || parameters.cols !== state.cols) {
         buildGrid(true);
       } else {
-        state = { ...state, ...parameters };
+        state = { ...state, ...parameters, result: null };
       }
     } catch (error) {
       showToast(error.message, true);
     }
   });
 });
+
+// ---------- Лабораторная №8: расчёт красных отметок ----------
+
+function hideResults() {
+  els.results.hidden = true;
+  els.resultsBody.replaceChildren();
+}
+
+function invalidateResults() {
+  if (!state.result) return;
+  state.result = null;
+  hideResults();
+  els.grid.querySelectorAll('.vertex-red').forEach((node) => node.remove());
+}
+
+function runCalculation() {
+  const parameters = readParameters();
+  const matrix = completeGrid();
+  state = { ...state, ...parameters, black_marks: matrix };
+  const result = calculate(state);
+  state.result = result;
+  renderResults(els.resultsBody, result);
+  els.results.hidden = false;
+  renderGrid();
+  return result;
+}
+
+function calculateAndShow() {
+  try {
+    const result = runCalculation();
+    const failed = result.checks.some((check) => check.ok === false);
+    showToast(failed ? 'Расчёт выполнен, проверки не пройдены.' : `Hср = ${fmt(result.hAvg)} м`, failed);
+    els.results.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } catch (error) {
+    if (error.message !== 'Не все вершины заполнены.' && error.message !== 'Исправьте некорректную отметку.') {
+      showToast(error.message, true);
+    }
+  }
+}
+
+function saveResults() {
+  if (!state.result) return;
+  downloadFile('results.txt', buildResultsText(state.result), 'text/plain;charset=utf-8');
+  showToast('results.txt сохранён.');
+}
+
+// П. 6.2: загрузка results.txt, пересчёт и сравнение с сохранёнными значениями.
+function loadResults(data) {
+  const { saved, ...input } = data;
+  applyData(input);
+  const result = runCalculation();
+  const same = matchesSaved(result, saved);
+  showToast(same ? 'Файл загружен, значения совпадают.' : 'Значения в файле не совпадают с расчётом.', !same);
+}
+
+$('calcBtn').addEventListener('click', calculateAndShow);
+$('saveResultsBtn').addEventListener('click', saveResults);
 
 renderGrid();

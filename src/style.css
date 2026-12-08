@@ -183,3 +183,46 @@ button, input, select { font: inherit; }
   .vertex-input { width: 86px; height: 35px; }
   .vertex-value { font-size: 12px; }
 }
+
+/* ---------- Результаты расчёта ---------- */
+.vertex-red {
+  position: absolute;
+  left: 11px;
+  top: 7px;
+  color: var(--accent);
+  font-size: 13px;
+  line-height: 18px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.results { margin-top: 18px; padding-top: 20px; border-top: 1px solid #eceef0; }
+.results[hidden] { display: none; }
+.results-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+.results-head h2 { margin: 0; font-size: 15px; font-weight: 600; }
+
+.stats { display: flex; flex-wrap: wrap; gap: 10px 34px; margin-bottom: 22px; }
+.stat { display: grid; gap: 3px; }
+.stat span { font-size: 12px; font-weight: 550; color: #555b63; }
+.stat strong { font-size: 15px; font-weight: 500; font-variant-numeric: tabular-nums; }
+
+.groups-table, .matrix-table { border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.groups-table { margin-bottom: 12px; }
+.groups-table th, .matrix-table th { color: #555b63; font-weight: 550; font-size: 12px; }
+.groups-table th, .groups-table td { padding: 6px 28px 6px 0; text-align: left; border-bottom: 1px solid #eceef0; }
+.formula { margin: 6px 0; font-size: 13px; color: #34383e; }
+
+.tables { display: flex; flex-wrap: wrap; gap: 24px 40px; margin: 22px 0; }
+.table-block { margin: 0; max-width: 100%; }
+.table-block figcaption { margin-bottom: 8px; font-size: 12px; font-weight: 550; color: #555b63; }
+.table-scroll { overflow-x: auto; }
+.matrix-table th, .matrix-table td { padding: 6px 12px; text-align: right; border-bottom: 1px solid #eceef0; }
+.matrix-table th:first-child { text-align: left; padding-left: 0; }
+.matrix-table td.on-axis { background: #9143541a; }
+
+.checks { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 13px; }
+.checks li { display: flex; gap: 10px; }
+.checks b { width: 14px; text-align: center; font-weight: 600; }
+.checks .ok b { color: #2f7d4f; }
+.checks .fail b, .checks .fail span { color: #a33c4c; }
+.checks .na { color: #777; }
