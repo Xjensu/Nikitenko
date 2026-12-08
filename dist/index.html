@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#ffffff" />
+  <title>Лабораторная №9 — линия нулевых работ</title>
+  <script type="module" crossorigin src="/assets/index-C7i-FvSs.js"></script>
+  <link rel="stylesheet" crossorigin href="/assets/index-BSwWAgCi.css">
+</head>
+<body>
+  <main class="app">
+    <section class="parameters" aria-label="Параметры">
+      <label class="field"><span>Квадратов по X</span><input id="xCount" type="number" min="1" max="20" value="3"></label>
+      <label class="field"><span>Квадратов по Y</span><input id="yCount" type="number" min="1" max="20" value="4"></label>
+      <label class="field"><span>Сторона квадрата</span><div class="unit-input"><input id="side" inputmode="decimal" value="20"><i>м</i></div></label>
+      <label class="field"><span>Уклон</span><div class="unit-input"><input id="slope" inputmode="decimal" value="4"><i>‰</i></div></label>
+      <label class="field"><span>Вид грунта</span><select id="soil"><option value="суглинок">Суглинок</option><option value="песок">Песок</option><option value="глина" selected>Глина</option><option value="супесь">Супесь</option></select></label>
+      <label class="field"><span>Направление уклона</span><select id="direction"><option value="auto">Авто</option><option value="right">Вправо →</option><option value="left">Влево ←</option><option value="down">Вниз ↓</option><option value="up">Вверх ↑</option></select></label>
+      <button class="icon-button generate" id="buildGridBtn" title="Построить сетку" aria-label="Построить сетку">↻</button>
+    </section>
+
+    <section class="grid-section">
+      <div class="grid-toolbar">
+        <button class="icon-button" id="clearMarksBtn" title="Очистить отметки" aria-label="Очистить отметки">⌫</button>
+        <button class="icon-button" id="loadBtn" title="Загрузить файл" aria-label="Загрузить файл">↑</button>
+        <button class="icon-button save" id="saveBtn" title="Сохранить данные" aria-label="Сохранить данные">↓</button>
+        <button class="icon-button generate" id="calcBtn" title="Рассчитать рабочие отметки" aria-label="Рассчитать рабочие отметки">Σ</button>
+        <input id="fileInput" type="file" accept=".json,.csv,.txt" hidden />
+      </div>
+      <div class="grid-scroll"><div id="matrixGrid" class="matrix-grid" aria-label="Сетка вершин"></div></div>
+    </section>
+
+    <section class="results" id="results" aria-label="Результаты расчёта" hidden>
+      <div class="results-head">
+        <h2>Результаты</h2>
+        <button class="icon-button save" id="saveResultsBtn" title="Сохранить results.txt" aria-label="Сохранить results.txt">↓</button>
+      </div>
+      <div id="resultsBody"></div>
+    </section>
+  </main>
+  <div class="toast" id="toast" role="status"></div>
+</body>
+</html>

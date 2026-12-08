@@ -1,3 +1,8 @@
+import { DEFAULT_DATA } from './default-data.js';
+import { importInput } from './exchange.js';
+import { calculateZero } from './zero.js';
+import { LEVEL } from './level.js';
+import { exportInput, parseInput } from './exchange.js';
 import { calculate } from './calc.js';
 import {
   renderResults, buildResultsText, isResultsText, parseResultsText, matchesSaved, fmt,
@@ -22,16 +27,7 @@ const els = {
 const emptyMatrix = (rows, cols) =>
   Array.from({ length: rows }, () => Array(cols).fill(''));
 
-let state = {
-  rows: 5, // количество вершин по X, то есть квадратов + 1
-  cols: 4, // количество вершин по Y, то есть квадратов + 1
-  side: 20,
-  slope: 0.003,
-  soil: 'суглинок',
-  direction: 'auto',
-  black_marks: emptyMatrix(5, 4),
-  result: null,
-};
+let state = { ...importInput(DEFAULT_DATA), result: null };
 
 let toastTimer;
 
@@ -153,6 +149,7 @@ function renderGrid() {
   }
 
   els.grid.append(canvas);
+  if (state.result) drawOverlay(canvas, state.result, cellSize);
 }
 
 function buildGrid(preserve = true) {
@@ -188,7 +185,7 @@ function readGrid() {
     if (raw === '') continue;
 
     const value = num(raw);
-    if (!Number.isFinite(value) || value < 0) {
+    if (!Number.isFinite(value)) {
       input.hidden = false;
       input.focus();
       showToast(`Проверьте значение X${r + 1}, Y${c + 1}.`, true);
@@ -230,7 +227,7 @@ function closeVertexInput(input, discard = false) {
   const point = input.parentElement;
   const valueLabel = point.querySelector('.vertex-value');
 
-  if (raw !== '' && (!Number.isFinite(num(raw)) || num(raw) < 0)) {
+  if (raw !== '' && (!Number.isFinite(num(raw)))) {
     showToast(`Проверьте значение X${r + 1}, Y${c + 1}.`, true);
     requestAnimationFrame(() => input.focus());
     return false;
@@ -259,10 +256,11 @@ function downloadFile(name, content, type) {
 function save() {
   try {
     const parameters = readParameters();
+    if(parameters.rows!==state.rows||parameters.cols!==state.cols) {buildGrid(true);throw Error('Сетка изменена. Заполните вершины.');}
     const matrix = completeGrid();
     const data = { ...parameters, black_marks: matrix };
     state = { ...data, result: state.result };
-    downloadFile('input_data.json', JSON.stringify(data, null, 2), 'application/json;charset=utf-8');
+    downloadFile('input_data.json', JSON.stringify(exportInput(data), null, 2), 'application/json;charset=utf-8');
     showToast('Файл сохранён.');
   } catch (error) {
     if (error.message !== 'Не все вершины заполнены.' && error.message !== 'Исправьте некорректную отметку.') {
@@ -279,7 +277,7 @@ function applyData(data) {
 
   const side = num(data.side);
   const slope = num(data.slope);
-  if (!Number.isFinite(side) || side <= 0 || !Number.isFinite(slope) || slope < 0) {
+  if (!Number.isFinite(side) || side <= 0 || !Number.isFinite(slope) || slope < 0 || slope>1) {
     throw new Error('Некорректные параметры файла.');
   }
   if (!['суглинок', 'песок', 'глина', 'супесь'].includes(data.soil)) {
@@ -293,7 +291,7 @@ function applyData(data) {
   const matrix = data.black_marks.map((row) => row.map((value) => {
     if (value === '' || value === null) return '';
     const parsed = num(value);
-    if (!Number.isFinite(parsed) || parsed < 0) throw new Error('В файле есть некорректная отметка.');
+    if (!Number.isFinite(parsed)) throw new Error('В файле есть некорректная отметка.');
     return parsed;
   }));
 
@@ -311,28 +309,9 @@ function applyData(data) {
   renderGrid();
 }
 
-function parseMatrix(text) {
-  const lines = text.trim().split(/\r?\n/).filter(Boolean);
-  const matrix = lines.map((line) => line.trim().split(/[;\t ]+/).filter(Boolean).map(num));
-  if (!matrix.length || matrix.some((row) => row.length !== matrix[0].length
-      || row.some((value) => !Number.isFinite(value) || value < 0))) {
-    throw new Error('Файл должен содержать прямоугольную матрицу чисел.');
-  }
-
-  return {
-    rows: matrix.length,
-    cols: matrix[0].length,
-    side: num(els.side.value),
-    slope: num(els.slope.value) / 1000,
-    soil: els.soil.value,
-    direction: els.direction.value,
-    black_marks: matrix,
-  };
-}
-
 // Нажатие на точку пересечения открывает поле ввода непосредственно у вершины.
 els.grid.addEventListener('click', (event) => {
-  const trigger = event.target.closest('.vertex-trigger');
+  const trigger = event.target.closest('.vertex-trigger') || event.target.closest('.vertex-value')?.parentElement.querySelector('.vertex-trigger');
   if (!trigger) return;
 
   const vertex = trigger.parentElement;
@@ -401,9 +380,7 @@ els.file.addEventListener('change', async (event) => {
     if (isResultsText(contents)) {
       loadResults(parseResultsText(contents));
     } else {
-      const data = file.name.toLowerCase().endsWith('.json')
-        ? JSON.parse(contents)
-        : parseMatrix(contents);
+      const data = parseInput(contents, readParameters());
       applyData(data);
       showToast('Файл загружен.');
     }
@@ -448,14 +425,15 @@ function invalidateResults() {
   if (!state.result) return;
   state.result = null;
   hideResults();
-  els.grid.querySelectorAll('.vertex-red').forEach((node) => node.remove());
+  els.grid.querySelectorAll('.vertex-red, .vertex-working, .zero-overlay').forEach((node) => node.remove());
 }
 
 function runCalculation() {
   const parameters = readParameters();
+  if(parameters.rows!==state.rows||parameters.cols!==state.cols) { buildGrid(true); throw Error('Сетка изменена. Заполните вершины.'); }
   const matrix = completeGrid();
   state = { ...state, ...parameters, black_marks: matrix };
-  const result = calculate(state);
+  const result = calculateZero(calculate(state));
   state.result = result;
   renderResults(els.resultsBody, result);
   els.results.hidden = false;
@@ -466,7 +444,7 @@ function runCalculation() {
 function calculateAndShow() {
   try {
     const result = runCalculation();
-    const failed = result.checks.some((check) => check.ok === false);
+    const failed = result.checks.some((check) => check.ok === false) || result.balanced===false;
     showToast(failed ? 'Расчёт выполнен, проверки не пройдены.' : `Hср = ${fmt(result.hAvg)} м`, failed);
     els.results.scrollIntoView({ behavior: 'smooth', block: 'start' });
   } catch (error) {
@@ -478,8 +456,8 @@ function calculateAndShow() {
 
 function saveResults() {
   if (!state.result) return;
-  downloadFile('results.txt', buildResultsText(state.result), 'text/plain;charset=utf-8');
-  showToast('results.txt сохранён.');
+  downloadFile(LEVEL===10?'volumes.txt':'results.txt', buildResultsText(state.result), 'text/plain;charset=utf-8');
+  showToast('Результаты сохранены.');
 }
 
 // П. 6.2: загрузка results.txt, пересчёт и сравнение с сохранёнными значениями.
@@ -488,10 +466,23 @@ function loadResults(data) {
   applyData(input);
   const result = runCalculation();
   const same = matchesSaved(result, saved);
+  if(LEVEL===10 && result.correction && Math.abs(result.initial_hAvg-saved.hAvg)<1e-5){showToast('Исходные данные загружены; Hср скорректирована.');return;}
   showToast(same ? 'Файл загружен, значения совпадают.' : 'Значения в файле не совпадают с расчётом.', !same);
 }
 
 $('calcBtn').addEventListener('click', calculateAndShow);
 $('saveResultsBtn').addEventListener('click', saveResults);
 
-renderGrid();
+applyData(importInput(DEFAULT_DATA));
+
+function drawOverlay(canvas, result, cellSize) {
+ if (!result.working_marks) return;
+ const ns='http://www.w3.org/2000/svg';
+ const svg=document.createElementNS(ns,'svg'); svg.classList.add('zero-overlay');
+ svg.setAttribute('viewBox',`0 0 ${result.X*cellSize} ${result.Y*cellSize}`);
+ const scale=cellSize/result.side;
+ for(const seg of result.zero_segments){const l=document.createElementNS(ns,'line');for(const [k,v] of Object.entries({x1:seg.a.x*scale,y1:seg.a.y*scale,x2:seg.b.x*scale,y2:seg.b.y*scale,stroke:'#168075','stroke-width':3}))l.setAttribute(k,v);svg.append(l);}
+ for(const p of result.zero_points){const c=document.createElementNS(ns,'circle');c.setAttribute('cx',p.x*scale);c.setAttribute('cy',p.y*scale);c.setAttribute('r','4');c.setAttribute('fill','#168075');svg.append(c);}
+ canvas.prepend(svg);
+ for(const vertex of canvas.querySelectorAll('.grid-vertex')){const t=vertex.querySelector('.vertex-trigger');const h=result.working_marks[+t.dataset.c][+t.dataset.r];const label=document.createElement('span');label.className='vertex-working';label.textContent=(h>0?'+':'')+fmt(h);label.style.color=h>0?'#19714e':h<0?'#225c9f':'#168075';vertex.append(label);}
+}
